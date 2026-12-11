@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { onValue, ref, set } from 'firebase/database';
+import { goOnline, onValue, ref, set } from 'firebase/database';
 import { QRCodeSVG } from 'qrcode.react';
 import { CheckCircle, CheckCircle2, Receipt, ShieldCheck, Smartphone, Wifi, Zap } from 'lucide-react';
 import { db } from '../firebase';
@@ -39,6 +39,7 @@ const QrDisplayPage: React.FC = () => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         requestWakeLock();
+        goOnline(db);
       }
     };
 
