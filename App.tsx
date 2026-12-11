@@ -43,6 +43,7 @@ import {
   INITIAL_RESTAURANT_INFO
 } from './constants';
 import BillingScreen from './components/BillingScreen';
+import QrDisplayPage from './components/QrDisplayPage';
 import Dashboard from './components/Dashboard';
 import OrdersList from './components/OrdersList';
 import Reports from './components/Reports';
@@ -96,6 +97,9 @@ const ONBOARDING_STEPS = [
 ] as const;
 
 const App: React.FC = () => {
+  if (typeof window !== 'undefined' && window.location.pathname === '/qr') {
+    return <QrDisplayPage />;
+  }
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('TABLES');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -1655,7 +1659,7 @@ const App: React.FC = () => {
               <MenuIcon size={24} className="text-gray-600" />
             </button>
             <div className="hidden md:flex items-center gap-2">
-              <span className="text-[#F57C00] font-bold text-lg">NOON TO MOON</span>
+              <span className="text-[#F57C00] font-bold text-lg">DRONA POS</span>
               <div className="h-6 w-px bg-gray-200 mx-2"></div>
               <button
                 onClick={() => setActiveScreen('TABLES')}

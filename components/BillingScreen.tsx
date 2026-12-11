@@ -27,6 +27,8 @@ import {
   MessageSquare
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { ref, set } from 'firebase/database';
+import { db } from '../firebase';
 import { Category, MenuItem, CartItem, OrderType, PaymentMode, Order, RestaurantInfo, Table, Floor, TableCart } from '../types';
 import TablesGrid from './TablesGrid';
 import { calculateOrderTax, calculateOrderTotals } from '../utils/tax';
@@ -1244,6 +1246,15 @@ const BillingScreen: React.FC<BillingScreenProps> = ({
     
     if (!shouldCheckout) return; // Exit if we only wanted to print
 
+    // Reset /qr display back to standby mode on checkout
+    set(ref(db, 'users/public/settings/qrDisplay'), {
+      active: false,
+      amount: 0,
+      upiId: (restaurantInfo.upiId || BILL_UPI_ID).trim(),
+      restaurantName: restaurantInfo.name || 'Noon To Moon',
+      updatedAt: Date.now()
+    }).catch(() => {});
+
     // Checkout finalizes the order, clears cart context, and returns to tables.
     if (selectedTableId && (orderType === 'DINE_IN' || (selectedTableId && toCartItemsArray(tableCarts[selectedTableId]?.items).length > 0))) {
       updateTableCart(selectedTableId, () => ({ items: [], customerName: '' }));
@@ -2226,10 +2237,52 @@ const BillingScreen: React.FC<BillingScreenProps> = ({
           </div>
 
           <div className="flex gap-2">
-            <PaymentTab active={paymentMode === 'CASH'} onClick={() => setPaymentMode('CASH')} icon={<Banknote size={16} />} label="Cash" />
-            <PaymentTab active={paymentMode === 'CARD'} onClick={() => setPaymentMode('CARD')} icon={<CreditCard size={16} />} label="Card" />
-            <PaymentTab active={paymentMode === 'UPI'} onClick={() => setPaymentMode('UPI')} icon={<Smartphone size={16} />} label="UPI" />
-            <PaymentTab active={paymentMode === 'OTHER'} onClick={() => setPaymentMode('OTHER')} icon={<Wallet size={16} />} label="Others" />
+            <PaymentTab
+              active={paymentMode === 'CASH'}
+              onClick={() => {
+                setPaymentMode('CASH');
+                set(ref(db, 'users/public/settings/qrDisplay'), { active: false, amount: 0, upiId: restaurantInfo.upiId || BILL_UPI_ID, restaurantName: restaurantInfo.name || '', updatedAt: Date.now() }).catch(() => {});
+              }}
+              icon={<Banknote size={16} />}
+              label="Cash"
+            />
+            <PaymentTab
+              active={paymentMode === 'CARD'}
+              onClick={() => {
+                setPaymentMode('CARD');
+                set(ref(db, 'users/public/settings/qrDisplay'), { active: false, amount: 0, upiId: restaurantInfo.upiId || BILL_UPI_ID, restaurantName: restaurantInfo.name || '', updatedAt: Date.now() }).catch(() => {});
+              }}
+              icon={<CreditCard size={16} />}
+              label="Card"
+            />
+            <PaymentTab
+              active={paymentMode === 'UPI'}
+              onClick={() => {
+                setPaymentMode('UPI');
+                const upiIdToUse = (restaurantInfo.upiId || BILL_UPI_ID).trim();
+                if (total > 0 && upiIdToUse) {
+                  set(ref(db, 'users/public/settings/qrDisplay'), {
+                    active: true,
+                    amount: Math.round(total),
+                    upiId: upiIdToUse,
+                    restaurantName: restaurantInfo.name || 'Noon To Moon',
+                    tableName: tables.find((t) => t.id === selectedTableId)?.name || (orderType === 'DINE_IN' ? 'Dine-In' : orderType),
+                    updatedAt: Date.now()
+                  }).catch((err) => console.error('Failed to sync QR display:', err));
+                }
+              }}
+              icon={<Smartphone size={16} />}
+              label="UPI"
+            />
+            <PaymentTab
+              active={paymentMode === 'OTHER'}
+              onClick={() => {
+                setPaymentMode('OTHER');
+                set(ref(db, 'users/public/settings/qrDisplay'), { active: false, amount: 0, upiId: restaurantInfo.upiId || BILL_UPI_ID, restaurantName: restaurantInfo.name || '', updatedAt: Date.now() }).catch(() => {});
+              }}
+              icon={<Wallet size={16} />}
+              label="Others"
+            />
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">

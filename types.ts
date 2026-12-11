@@ -31,6 +31,16 @@ export interface RestaurantInfo {
   kotPrinterIp?: string;
   useUsbForBill?: boolean;
   kotPrintWindowMins?: number;
+  upiId?: string;
+}
+
+export interface QrDisplayState {
+  active: boolean;
+  amount: number;
+  upiId: string;
+  restaurantName: string;
+  tableName?: string;
+  updatedAt: number;
 }
 
 export type VegType = 'VEG' | 'NON_VEG' | 'SEAFOOD' | 'BOTH';
