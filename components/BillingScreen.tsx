@@ -1235,6 +1235,15 @@ const BillingScreen: React.FC<BillingScreenProps> = ({
     };
 
     if (shouldCheckout) {
+      // Immediately trigger /qr checkout receipt animation without waiting for order/print
+      set(ref(db, 'users/public/settings/qrDisplay'), {
+        active: false,
+        amount: 0,
+        upiId: (restaurantInfo.upiId || BILL_UPI_ID).trim(),
+        restaurantName: restaurantInfo.name || 'DRONA POS',
+        updatedAt: Date.now()
+      }).catch(() => {});
+
       console.log("Finalizing order:", newOrder);
       await onCreateOrder(newOrder);
       console.log("onCreateOrder completed, real billNo:", newOrder.billNo);
@@ -1245,15 +1254,6 @@ const BillingScreen: React.FC<BillingScreenProps> = ({
     }
     
     if (!shouldCheckout) return; // Exit if we only wanted to print
-
-    // Reset /qr display back to standby mode on checkout
-    set(ref(db, 'users/public/settings/qrDisplay'), {
-      active: false,
-      amount: 0,
-      upiId: (restaurantInfo.upiId || BILL_UPI_ID).trim(),
-      restaurantName: restaurantInfo.name || 'Noon To Moon',
-      updatedAt: Date.now()
-    }).catch(() => {});
 
     // Checkout finalizes the order, clears cart context, and returns to tables.
     if (selectedTableId && (orderType === 'DINE_IN' || (selectedTableId && toCartItemsArray(tableCarts[selectedTableId]?.items).length > 0))) {
